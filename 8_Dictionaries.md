@@ -1766,7 +1766,7 @@ Joel appears twice. The second entry (`"Joel:A+:INST326"`) overwrites the first 
 
 ## Practice: Dictionary Scenarios (nested)
 
-Same as before: for each scenario, start by creating the dictionary, then complete the retrieval and update operations. This time, the dictionaries are nested.
+Same as before: for each scenario, complete the retrieval and update operations. This time, the dictionaries are nested, and the starting dictionary is written for you: just run its cell first.
 
 ### Scenario 4: Course directory (nested)
 
@@ -1774,18 +1774,14 @@ You're building a course directory where each course code maps to a dictionary o
 
 #### Setup
 
-Create a dictionary called `courses` with the following structure:
+Here's the starting `courses` dictionary. Run this cell to create it:
 
-```python
+```{code-cell} ipython3
 courses = {
     "INST126": {"title": "Intro to Programming", "instructor": "Joel", "capacity": 40, "enrolled": 38},
     "INST201": {"title": "Intro to Info Science", "instructor": "Sarah", "capacity": 35, "enrolled": 35},
     "INST326": {"title": "OO Programming", "instructor": "Pat", "capacity": 30, "enrolled": 22}
 }
-```
-
-```{code-cell} ipython3
-# create the courses dictionary here
 ```
 
 #### Retrieve
@@ -1836,19 +1832,15 @@ You're modeling a simple streaming catalog where each show title maps to a dicti
 
 #### Setup
 
-Create a dictionary called `catalog` with the following structure:
+Here's the starting `catalog` dictionary. Run this cell to create it:
 
-```python
+```{code-cell} ipython3
 catalog = {
     "Stranger Things": {"genre": "sci-fi", "seasons": 4, "rating": 8.7},
     "The Office": {"genre": "comedy", "seasons": 9, "rating": 8.9},
     "Breaking Bad": {"genre": "drama", "seasons": 5, "rating": 9.5},
     "Ted Lasso": {"genre": "comedy", "seasons": 3, "rating": 8.8}
 }
-```
-
-```{code-cell} ipython3
-# create the catalog dictionary here
 ```
 
 #### Retrieve
@@ -1899,18 +1891,14 @@ You're working with a website configuration dictionary that stores settings for 
 
 #### Setup
 
-Create a dictionary called `config` with the following structure:
+Here's the starting `config` dictionary. Run this cell to create it:
 
-```python
+```{code-cell} ipython3
 config = {
     "homepage": {"title": "Welcome", "show_banner": True, "max_posts": 10},
     "blog": {"title": "Our Blog", "show_banner": False, "max_posts": 25},
     "about": {"title": "About Us", "show_banner": True, "max_posts": 0}
 }
-```
-
-```{code-cell} ipython3
-# create the config dictionary here
 ```
 
 #### Retrieve
