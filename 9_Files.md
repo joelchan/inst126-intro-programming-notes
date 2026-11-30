@@ -44,7 +44,7 @@ fhand = open('assets/mbox-email-receipts.txt', 'r')
 print(fhand)
 ```
 
-The main parameters of `.open()` are:
+The main parameters of `open()` are:
 1. Path: The *path* to the file you want to connect to
 2. Mode: A specification of *how* you want to connect (to read, to write, etc.).
 
@@ -79,14 +79,14 @@ The filename is obvious, but the path/directions part is not. So let's take a cl
 ### Path, aka directions to a folder
 
 Think of a file path like giving directions to a room in a building. To write a path, you need to know:
-1. **Where you are** (your program's **current working directory**)
-2. **Where the file is** (the target folder)
-3. **How to get there** (the path connecting them)
+1. *Where you are* (your program's **current working directory**)
+2. *Where the file is* (the target folder)
+3. *How to get there* (the path connecting them)
 
 The building blocks of a path are:
-- **Folder names** — the names of directories you need to go through
-- **`/`** — a separator between folder names (and between the last folder and the filename). Think of it as "go into..."
-- **`..`** — means "go up one level" (to the parent folder). You only need this when the file is *outside* of your current directory — for example, in a sibling folder or a parent folder.
+- Folder names: the names of directories you need to go through
+- `/`: a separator between folder names (and between the last folder and the filename). Think of it as "go into..."
+- `..`: means "go up one level" (to the parent folder). You only need this when the file is *outside* of your current directory, for example in a sibling folder or a parent folder.
 
 For example, in our earlier path `'assets/mbox-email-receipts.txt'`:
 - `assets` is the folder name
@@ -114,15 +114,15 @@ Imagine your files are organized like this:
 ```
 my_project/
 ├── code/
-│   └── analysis.py      ← your program is here
+│   ├── analysis.py      ← your program is here
 │   └── inputs/
-        └── rawdata.csv
+│       └── rawdata.csv
 ├── outputs/
 │   └── results.csv
 └── README.md
 ```
 
-If your program `analysis.py` is running inside the `code/` folder, you can read `rawdata.csv` with the filepath `"inputs/rawdata.csv"` (which basically says "look for the `inputs` folder, then go inside and look for the file with the name `rawdata.csv`). But you can't do that with the file `results.csv`, because it is *not* in a subfolder — it's in a **sibling** folder called `outputs/`. To reach it, you need to first go **up** one level (from `code/` to `my_project/`), *then* **down** into `outputs/`, and after you are in that folder, look for the file with the name `results.csv`:
+If your program `analysis.py` is running inside the `code/` folder, you can read `rawdata.csv` with the filepath `"inputs/rawdata.csv"` (which basically says "look for the `inputs` folder, then go inside and look for the file with the name `rawdata.csv`"). But you can't do that with the file `results.csv`, because it is *not* in a subfolder. It's in a *sibling* folder called `outputs/`. To reach it, you need to first go **up** one level (from `code/` to `my_project/`), *then* **down** into `outputs/`, and after you are in that folder, look for the file with the name `results.csv`:
 
 ```python
 # from inside code/, go up one level (..), then into outputs/
@@ -130,9 +130,9 @@ fpath = "../outputs/results.csv"
 ```
 
 You can read `..` as "go to the parent folder." Here's how the path breaks down:
-- `..` — go up from `code/` to `my_project/`
-- `/outputs` — go into the `outputs/` folder
-- `/results.csv` — that's the file
+- `..`: go up from `code/` to `my_project/`
+- `/outputs`: go into the `outputs/` folder
+- `/results.csv`: that's the file
 
 If you wanted to reach `README.md` (which is one level up, not in any subfolder):
 
@@ -157,20 +157,20 @@ For this reason, in this class, we want you to practice writing **relative** fil
 
 There's one wrinkle with relative paths that trips up a lot of beginners: **your current working directory depends on how you run your script**, not where the script file lives.
 
-For example, if your script `analysis.py` is in `project1/code/`, you might expect that `open("notes.txt")` opens a file in the same folder. And it will — *if* Python's working directory is `project1/code/`. But some editors (like VS Code) run your script from the **top-level folder you opened in the editor**, not from the script's own folder. So if you opened the `school/` folder in VS Code, the working directory might be `school/`, and `open("notes.txt")` would look for `notes.txt` in `school/` — not in `project1/code/`.
+For example, if your script `analysis.py` is in `project1/code/`, you might expect that `open("notes.txt")` opens a file in the same folder. And it will, *if* Python's working directory is `project1/code/`. But some editors (like VS Code) run your script from the **top-level folder you opened in the editor**, not from the script's own folder. So if you opened the `school/` folder in VS Code, the working directory might be `school/`, and `open("notes.txt")` would look for `notes.txt` in `school/`, instead of in `project1/code/`.
 
 #### The simplification we use in this class
 
-To avoid this confusion, in our assignments we include a small "hotfix" at the top of your Python files:
+To avoid this confusion, in assignments that read or write data files (the Files PCE and Project 3), we include a small "hotfix" at the top of your Python files:
 
 ```python
 import os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 ```
 
-This tells Python: **"change the working directory to whatever folder this script is in."** With this line in place, relative paths like `"notes.txt"` and `"Subfile/data.csv"` always work as you'd expect — relative to the script itself.
+This tells Python: **"change the working directory to whatever folder this script is in."** With this line in place, relative paths like `"notes.txt"` and `"Subfile/data.csv"` always work as you'd expect: relative to the script itself.
 
-You'll see this in your PCE assignments with a `DO NOT MODIFY` comment. Just leave it there and write your paths relative to the script's location. I'll also include it in any practice files I share in class, and recommend that you put it in your own practice files as well while you're getting comfortable with the idea of relative paths. To simplify things in VSCode for practice purposes, you can also enable the following setting in the Python extension (that lets you run Python files in VSCode):
+You'll see it with a `DO NOT MODIFY` comment around it. Just leave it there and write your paths relative to the script's location. I'll also include it in any practice files I share in class, and recommend that you put it in your own practice files as well while you're getting comfortable with the idea of relative paths. To simplify things in VSCode for practice purposes, you can also enable the following setting in the Python extension (that lets you run Python files in VSCode):
 
 1. **Open Settings**: Press Ctrl+, (Windows/Linux) or Cmd+, (macOS).
 2. **Search**: Type python.terminal.executeInFileDir (or search for "Python Terminal").
@@ -185,9 +185,9 @@ For example, consider our example above again:
 ```
 my_project/
 ├── code/
-│   └── analysis.py      ← your program is here
+│   ├── analysis.py      ← your program is here
 │   └── inputs/
-        └── rawdata.csv
+│       └── rawdata.csv
 ├── outputs/
 │   └── results.csv
 └── README.md
@@ -195,18 +195,18 @@ my_project/
 
 a script in `code/analysis.py` might open a file in a sibling folder with the path `outputs/results.csv` (no `..` operator!) and succeed *if* the program is run from the project root (`my_project`) where both `code/` and `outputs/` are visible.
 
-The core intuition of relative paths is the same as in our program/script-centric opening examples — you're still describing "how to get from some starting point to where the file is." The only thing that changes is your starting point: **the script's folder** (what we use in this class) vs. **the project root** (common in professional practice). 
+The core intuition of relative paths is the same as in our program/script-centric opening examples: you're still describing "how to get from some starting point to where the file is." The only thing that changes is your starting point: **the script's folder** (what we use in this class) vs. **the project root** (common in professional practice). 
 
-Running programs in this way (from the project root) is helpful especially when (like in our PCEs), functions within `.py` (or other files) are *imported* and used in other files, which may be in a different location. This is one reason why, for example, VSCode's Python defaults to running scripts from the "currently open folder" (which often in practice will be the project root - i.e., the option `Terminal: Execute in File Dir` is disabled by default; when you get to professional practice, you'l'l probably want to go back to disabling this setting). 
+Running programs in this way (from the project root) is helpful especially when (like in our PCEs), functions within `.py` (or other files) are *imported* and used in other files, which may be in a different location. This is one reason why, for example, VSCode's Python defaults to running scripts from the "currently open folder" (which often in practice will be the project root - i.e., the option `Terminal: Execute in File Dir` is disabled by default; when you get to professional practice, you'll probably want to go back to disabling this setting). 
 
 ## Working with files
 
-The second parameter of `open()` specifies the **mode** — what you intend to do with the file. Think of it as a permission system: you can only do operations that match the mode you opened with. Let's look at each mode together with the operations it enables.
+The second parameter of `open()` specifies the **mode**: what you intend to do with the file. Think of it as a permission system: you can only do operations that match the mode you opened with. Let's look at each mode together with the operations it enables.
 
 
 ### Reading files (mode `'r'`)
 
-To read a file, open it with `'r'` (or leave the mode out entirely — `'r'` is the default).
+To read a file, open it with `'r'` (or leave the mode out entirely, since `'r'` is the default).
 
 ```{code-cell} ipython3
 path = "assets/"
@@ -235,7 +235,7 @@ content_list = fhand.readlines()
 content_list
 ```
 
-In both cases, you end up with strings. You can then parse them to do what you want — for example, splitting the single string on `"\n"` to get individual lines:
+In both cases, you end up with strings. You can then parse them to do what you want. For example, you can split the single string on `"\n"` to get individual lines:
 
 ```{code-cell} ipython3
 content_s.split("\n")
@@ -243,7 +243,7 @@ content_s.split("\n")
 
 #### Iterating through a file line by line
 
-You can also loop directly over a file handle, which gives you one line at a time — just like iterating over a list. This is handy when you want to process each line without loading the entire file into memory.
+You can also loop directly over a file handle, which gives you one line at a time, just like iterating over a list. This is handy when you want to process each line without loading the entire file into memory.
 
 ```{code-cell} ipython3
 thursday_records = []
@@ -257,7 +257,7 @@ thursday_records
 
 #### Chaining open + read
 
-Since `open()` returns a file object, you can chain `.read()` or `.readlines()` directly onto it — no need for an intermediate variable:
+Since `open()` returns a file object, you can chain `.read()` or `.readlines()` directly onto it, with no need for an intermediate variable:
 
 ```{code-cell} ipython3
 fstring = open("assets/newfile2.txt", "r").read()
@@ -266,11 +266,11 @@ fstring
 
 This is the same **chaining** concept from strings: each expression produces a result, and you can immediately call a method on that result. `open(...)` produces a file object → `.read()` is called on it → returns a string.
 
-In the next module we will learn how the `pandas` library connects to files to cover common parsing situations (e.g., I have a spreadsheet, I want to go straight into a `dataframe` for analysis). More on that later! The concepts of accessing files will still apply.
+In future classes you will learn how the `pandas` library connects to files to cover common parsing situations (e.g., I have a spreadsheet, I want to go straight into a `dataframe` for analysis). The concepts of accessing files will still apply.
 
 ### Writing files (mode `'w'`)
 
-To write to a file, open it with `'w'`. This gives you access to the `.write()` method — think of it as similar to `print()`, except it writes to a file instead of the screen.
+To write to a file, open it with `'w'`. This gives you access to the `.write()` method. Think of it as similar to `print()`, except it writes to a file instead of the screen.
 
 ```{code-cell} ipython3
 path = "assets/"
@@ -284,7 +284,7 @@ fhand.close()
 
 A few important things to know about `'w'` mode:
 
-**It creates the file if it doesn't exist.** You don't need to create the file beforehand — Python will make it for you.
+*It creates the file if it doesn't exist.* You don't need to create the file beforehand: Python will make it for you.
 
 ```{code-cell} ipython3
 path = "assets/"
@@ -296,7 +296,7 @@ fhand.write("This is a new file from class!")
 fhand.close()
 ```
 
-**It overwrites the file if it already exists!** Be careful — opening in `'w'` mode erases the previous contents.
+*It overwrites the file if it already exists!* Be careful: opening in `'w'` mode erases the previous contents.
 
 ```{code-cell} ipython3
 path = "assets/"
@@ -308,7 +308,7 @@ fhand.write("Hello world from INST126!")
 fhand.close()
 ```
 
-**You can write multiple times before closing:**
+*You can write multiple times before closing:*
 
 ```{code-cell} ipython3
 path = "assets/"
@@ -321,7 +321,7 @@ fhand.write("\n\nAnother line")
 fhand.close()
 ```
 
-**If you opened in read mode, Python won't let you write** — this is good for security!
+*If you opened in read mode, Python won't let you write.* This is a nice safety feature!
 
 ```{code-cell} ipython3
 :tags: [raises-exception]
@@ -333,7 +333,7 @@ fhand.close()
 
 #### Closing files and the `with` pattern
 
-You may be told that you need to `.close()` a file to safely exit the connection. As best we can tell, this used to be very important, but in Python 3 we haven't been able to find concrete, repeatable consequences of forgetting it *in this course*. However, it can matter in professional settings: https://realpython.com/why-close-file-python/
+You may be told that you need to `.close()` a file to safely exit the connection. Most of the time in this course, forgetting it won't hurt you, because Python closes the file for you when your program ends. The one place it bites: if you write to a file and then try to read it back *before* closing it, what you wrote may not be in the file yet (see Trace 8 below). It can also matter more in professional settings: https://realpython.com/why-close-file-python/
 
 To avoid worrying about it, you can use the **`with` pattern**, which automatically closes the file when the block finishes:
 
@@ -369,13 +369,13 @@ fhand.write("\nMore stuff from INST126!")
 fhand.close()
 ```
 
-This is useful when you want to build up a file over time — like a log file.
+This is useful when you want to build up a file over time, like a log file.
 
 ### Summary of modes
 
 | Mode | What it does | Creates file? | Overwrites? |
 |---|---|---|---|
-| `'r'` | Read only (default) | No — error if missing | No |
+| `'r'` | Read only (default) | No (error if missing) | No |
 | `'w'` | Write (from scratch) | Yes | Yes! |
 | `'a'` | Append (add to end) | Yes | No |
 
@@ -397,6 +397,8 @@ my_project/
 │   └── scores.csv       (contains: "Alice,95\nBob,82\nCharlie,91")
 └── readme.txt            (contains: "Welcome to my project")
 ```
+
+Assume Python is running from the `app/` folder (where `main.py` is), and that each trace starts with the files exactly as shown here.
 
 #### Trace 1
 
@@ -425,21 +427,23 @@ print(type(content))
 ```python
 fhand = open("../data/names.txt", "r")
 lines = fhand.readlines()
+first = lines[0]
 print(len(lines))
-print(lines[0])
 ```
 
-- A) `1` then `Alice\nBob\nCharlie`
-- B) `3` then `Alice\n`
-- C) `3` then `Alice`
-- D) `15` then `A`
+What does this print, and what is the value of `first`?
+
+- A) `1`, and `first` is `"Alice\nBob\nCharlie"`
+- B) `3`, and `first` is `"Alice\n"`
+- C) `3`, and `first` is `"Alice"`
+- D) `15`, and `first` is `"A"`
 
 ````{admonition} Answer:
 :class: toggle
 
-**B) `3` then `Alice\n`**
+**B) `3`, and `first` is `"Alice\n"`**
 
-`.readlines()` returns a **list** of strings, one per line. The file has 3 lines, so `len(lines)` is 3. Each line *includes* the trailing `\n` newline character (except possibly the last line). So `lines[0]` is `"Alice\n"`, not `"Alice"`.
+`.readlines()` returns a **list** of strings, one per line. The file has 3 lines, so `len(lines)` is 3. Each line *includes* the trailing `\n` newline character (except possibly the last line). So `first` is `"Alice\n"`, not `"Alice"`. (If you printed `first`, you'd just see `Alice` and then a blank line, because `print()` turns the `\n` into a line break.)
 
 Note the path: `../data/names.txt` goes up from `app/` to `my_project/`, then into `data/`.
 ````
@@ -513,7 +517,7 @@ fhand.write("new content")
 
 **C) `UnsupportedOperation` error**
 
-The file was opened in read mode (`'r'`), so Python won't let you write to it. This is a safety feature — the mode acts as a permission system. You'd need `'w'` or `'a'` to write.
+The file was opened in read mode (`'r'`), so Python won't let you write to it. This is a safety feature: the mode is like a permission system. You'd need `'w'` or `'a'` to write.
 ````
 
 #### Trace 6
@@ -534,7 +538,7 @@ print(content)
 
 **B) `FileNotFoundError`**
 
-`names.txt` is in the `data/` folder, not in `app/` where our program runs. The correct path would be `"../data/names.txt"`. Python is very literal — if the path doesn't exactly match where the file is, it crashes.
+`names.txt` is in the `data/` folder, not in `app/` where our program runs. The correct path would be `"../data/names.txt"`. Python is very literal: if the path doesn't exactly match where the file is, it crashes.
 ````
 
 #### Trace 7
@@ -580,9 +584,9 @@ print(len(content))
 ````{admonition} Answer:
 :class: toggle
 
-**C) `9` or `0` (unpredictable)**
+**B) `0`**
 
-When you write without closing (or using `with`), the data might still be in a buffer and not yet written to disk. Reading the file before the write is flushed could give you an empty file (`0`) or the full content (`9`), depending on timing and your OS. This is why closing files (or using `with`) matters!
+Opening `config.txt` in `'w'` mode empties it right away. But `.write()` doesn't send `"mode=test"` to the file right away: Python holds it in memory (a *buffer*) and only writes it out when the buffer fills up or the file is closed. So when `fhand2` reads the file, it's still empty, and `len(content)` is `0`. This is why closing files (or using `with`) matters!
 ````
 
 #### Trace 9
@@ -604,7 +608,7 @@ print(f.read())
 
 **B) `Alice` then `ValueError` (file is closed)**
 
-The `with` block automatically closes the file when the block ends. `first_line` works fine (it was read *inside* the block). But `f.read()` on line 3 is *outside* the block — the file is already closed, so Python raises a `ValueError: I/O operation on closed file`.
+`.readline()` (singular) reads just the next line of the file. The `with` block automatically closes the file when the block ends. `first_line` works fine (it was read *inside* the block). But `f.read()` on line 4 is *outside* the block. The file is already closed, so Python raises a `ValueError: I/O operation on closed file`.
 ````
 
 #### Trace 10
@@ -625,14 +629,12 @@ print(data[1])
 
 **A) `3` then `Bob,82`**
 
-This chains four operations: `open()` returns a file object → `.read()` returns the whole file as one string → `.strip()` removes trailing whitespace/newlines → `.split("\n")` splits into a list of lines. The result is `['Alice,95', 'Bob,82', 'Charlie,91']` — 3 items, and index `[1]` is `'Bob,82'`.
+This chains four operations: `open()` returns a file object → `.read()` returns the whole file as one string → `.strip()` removes trailing whitespace/newlines → `.split("\n")` splits into a list of lines. The result is `['Alice,95', 'Bob,82', 'Charlie,91']`: 3 items, and index `[1]` is `'Bob,82'`.
 ````
 
 ### Practice: file paths
 
-Sample files for all path exercises are in the `sample_files/` folder if you want to test your answers!
-
-Each set starts with easier problems (same folder, subfolders) and builds up to harder ones (going up with `..`).
+If you want to test your answers, the folders for these exercises (`school/`, `webapp/`, `research/`, and `music_app/`) are in the `sample_files/` folder that I share with you. Each one has the program files in it (like `analysis.py`), so you can open a file from that program and see if your path works.
 
 Each set starts with easier problems (same folder, subfolders) and builds up to harder ones (going up with `..`).
 
@@ -648,7 +650,7 @@ school/
 │   │   └── data/
 │   │       └── survey.csv
 │   └── project2/
-│       ├── main.py              ← your program (for P5-P6)
+│       ├── main.py              ← your program (for P5)
 │       └── output/
 │           └── results.csv
 ├── notes/
@@ -669,7 +671,7 @@ school/
 fpath = "notes.txt"
 ```
 
-The file is right next to your program — just use the filename, no path needed.
+The file is right next to your program, so you just use the filename. No path needed.
 `````
 
 **P2.** Your program is `main.py`. Open `results.csv`, which is in a **subfolder** called `output/`.
@@ -685,7 +687,7 @@ The file is right next to your program — just use the filename, no path needed
 fpath = "output/results.csv"
 ```
 
-Go into the `output/` subfolder, then the file. No `..` needed — you're going *down*.
+Go into the `output/` subfolder, then the file. No `..` needed, since you're going *down*.
 `````
 
 **P3.** Your program is `analysis.py`. Open `survey.csv`, which is in a **sibling folder** (`data/`).
@@ -753,7 +755,7 @@ fpath_lecture = "notes/lecture1.txt"
 fpath_grades = "grades.csv"
 ```
 
-From `school/`, everything is below you — no `..` needed. `grades.csv` is right here, so it's just the filename.
+From `school/`, everything is below you, so no `..` needed. `grades.csv` is right here, so it's just the filename.
 `````
 
 #### Practice Set 2: Web project
@@ -788,7 +790,7 @@ webapp/
 fpath = "styles.css"
 ```
 
-Same folder — just the filename.
+Same folder, so it's just the filename.
 `````
 
 **P8.** Your program is `home.py`. Open `helpers.py` (in the sibling `utils/` folder).
@@ -871,7 +873,7 @@ research/
 fpath = "log.txt"
 ```
 
-Same folder — just the filename.
+Same folder, so it's just the filename.
 `````
 
 **P12.** Your program is `analyze.py`. Open experiment 1's `responses.csv` (in the sibling `raw_data/` folder).
@@ -954,7 +956,7 @@ music_app/
 fpath = "settings.txt"
 ```
 
-Same folder — just the filename.
+Same folder, so it's just the filename.
 `````
 
 **P16.** Your program is `organizer.py`. Open `report.csv`, which is in a **subfolder** called `output/`.
@@ -1022,17 +1024,17 @@ fpath_playlists = "playlists/my_playlists.csv"
 fpath_config = "config.json"
 ```
 
-From `music_app/`, everything is below you — no `..` needed.
+From `music_app/`, everything is below you, so no `..` needed.
 `````
 
 ### Practice: reading, writing, and iterating
 
-Sample files for these exercises are in the `sample_files/file_ops/` folder:
+Sample files for these exercises are in the `file_ops/` folder inside `sample_files/`. The answers assume your code is in a file that sits *next to* the `sample_files/` folder (so the path starts with `sample_files/file_ops/...`):
 
 ```
 sample_files/file_ops/
 ├── grocery_list.txt     (one item per line: milk, eggs, bread, ...)
-├── scores.csv           (name,score — header row + 6 students)
+├── scores.csv           (name,score: header row + 6 students)
 ├── todo.txt             (one task per line, 6 tasks)
 ├── contacts.txt         (name,email,phone per line, 5 contacts)
 ├── log.txt              (INFO/WARNING/ERROR log entries, 10 lines)
@@ -1074,7 +1076,7 @@ print(len(lines))
 ```
 `````
 
-**P22.** Read `sample_files/file_ops/todo.txt` and print only the first task (the first line). Use `.readline()` (singular — reads one line at a time).
+**P22.** Read `sample_files/file_ops/todo.txt` and print only the first task (the first line). Use `.readline()` (singular: it reads one line at a time).
 
 ```{code-cell} ipython3
 # your code here
@@ -1404,7 +1406,7 @@ with open("sample_files/file_ops/inventory.txt", "r") as infile:
 ```
 `````
 
-**P39.** Read `sample_files/file_ops/todo.txt` and `sample_files/file_ops/grocery_list.txt`. Combine them into a single file called `sample_files/file_ops/combined_tasks.txt`. Add a section header before each group: `"=== TODO ===="` and `"=== GROCERIES ==="`.
+**P39.** Read `sample_files/file_ops/todo.txt` and `sample_files/file_ops/grocery_list.txt`. Combine them into a single file called `sample_files/file_ops/combined_tasks.txt`. Add a section header before each group: `"=== TODO ==="` and `"=== GROCERIES ==="`.
 
 ```{code-cell} ipython3
 # your code here
@@ -1427,127 +1429,6 @@ with open("sample_files/file_ops/combined_tasks.txt", "w") as outfile:
 ```
 `````
 
-#### JSON reading and writing
-
-These use two additional sample files:
-- `sample_files/file_ops/courses.json` — a dictionary of course codes to course info
-- `sample_files/file_ops/playlist.json` — a playlist with nested track data
-
-**P40.** Read `sample_files/file_ops/courses.json` into a Python dictionary using the `json` library. Print the instructor for INST126.
-
-```{code-cell} ipython3
-import json
-# your code here
-```
-
-`````{admonition} Answer:
-:class: toggle
-
-```python
-import json
-with open("sample_files/file_ops/courses.json", "r") as f:
-    courses = json.load(f)
-print(courses["INST126"]["instructor"])
-```
-`````
-
-**P41.** Read `sample_files/file_ops/courses.json`, add a new course `"INST314"` with title `"Statistics"`, instructor `"Kacie"`, and credits `3`. Write the updated dictionary back to the same file.
-
-```{code-cell} ipython3
-import json
-# your code here
-```
-
-`````{admonition} Answer:
-:class: toggle
-
-```python
-import json
-with open("sample_files/file_ops/courses.json", "r") as f:
-    courses = json.load(f)
-
-courses["INST314"] = {"title": "Statistics", "instructor": "Kacie", "credits": 3}
-
-with open("sample_files/file_ops/courses.json", "w") as f:
-    json.dump(courses, f, indent=4)
-```
-
-Note the read-modify-write pattern: load the JSON, change the dictionary in Python, then dump it back. Using `indent=4` keeps the file human-readable.
-`````
-
-**P42.** Read `sample_files/file_ops/playlist.json`. Print the playlist name, then print each track formatted as: `"{title} by {artist} ({duration_sec}s)"`.
-
-```{code-cell} ipython3
-import json
-# your code here
-```
-
-`````{admonition} Answer:
-:class: toggle
-
-```python
-import json
-with open("sample_files/file_ops/playlist.json", "r") as f:
-    playlist = json.load(f)
-
-print(playlist["name"])
-for track in playlist["tracks"]:
-    print(f"{track['title']} by {track['artist']} ({track['duration_sec']}s)")
-```
-`````
-
-**P43.** Read `sample_files/file_ops/playlist.json`, add a new track (`{"title": "Sunset Drive", "artist": "Waves", "duration_sec": 275}`), and write the updated playlist back to the file.
-
-```{code-cell} ipython3
-import json
-# your code here
-```
-
-`````{admonition} Answer:
-:class: toggle
-
-```python
-import json
-with open("sample_files/file_ops/playlist.json", "r") as f:
-    playlist = json.load(f)
-
-playlist["tracks"].append({"title": "Sunset Drive", "artist": "Waves", "duration_sec": 275})
-
-with open("sample_files/file_ops/playlist.json", "w") as f:
-    json.dump(playlist, f, indent=4)
-```
-
-Since `playlist["tracks"]` is a list, we can `.append()` a new track dictionary to it. Then we write the whole thing back. This is the same read-modify-write pattern — it works with nested data too.
-`````
-
-**P44.** Create a dictionary of your 3 favorite movies, each mapping to a dictionary with `"year"` and `"genre"`. Write it to `sample_files/file_ops/my_movies.json`, then read it back and print it to verify.
-
-```{code-cell} ipython3
-import json
-# your code here
-```
-
-`````{admonition} Answer:
-:class: toggle
-
-```python
-import json
-movies = {
-    "The Matrix": {"year": 1999, "genre": "sci-fi"},
-    "Spirited Away": {"year": 2001, "genre": "animation"},
-    "The Dark Knight": {"year": 2008, "genre": "action"}
-}
-
-with open("sample_files/file_ops/my_movies.json", "w") as f:
-    json.dump(movies, f, indent=4)
-
-# verify
-with open("sample_files/file_ops/my_movies.json", "r") as f:
-    loaded = json.load(f)
-print(loaded)
-```
-`````
-
 ## Common errors with files
 
 ### Can't find the file: FileNotFoundError
@@ -1563,7 +1444,8 @@ In basically all cases, the issue/mismatch is between your understanding of wher
 
 This could be a:
 - Misspelling (remember how literal Python is?)
-- Wrong/missing directions (e.g., missing a folder, or an operation)
+- Wrong/missing directions (e.g., missing a folder, or a `..`)
+- Python running from a different folder than you think (see "where am I?" above). `os.getcwd()` tells you where Python actually is.
 
 ### Wrong connection type/permission: UnsupportedOperation
 
@@ -1583,11 +1465,6 @@ fhand = open("assets/mbox-email-receipts.txt", 'r')
 print(fhand.write("Hello world"))
 ```
 
-```{code-cell} ipython3
-import os
-os.listdir()
-```
-
 ## Writing different kinds of things to files
 
 Often we just pass strings directly into `.write()` to write data to a file. But sometimes we want to write specific kinds of data structures to a file and preserve its structure in some way. One example is saving a dictionary to a file.
@@ -1600,7 +1477,7 @@ with open("dictionary.txt", "w") as f:
     f.write(str(d)) # write the string representation of the dictionary to the file
 ```
 
-But sometimes you want to write the dictionary in a more structured way, like [JSON](https://www.json.org/json-en.html) (which stands for JavaScript Object Notation; a standard way to represent data structures in string form to pass data between programs in a way that makes it easy to export/import with consistent structure and make parsing easy, often on the Internet).
+But sometimes you want to write the dictionary in a more structured way, like [JSON](https://www.json.org/json-en.html), which stands for JavaScript Object Notation. JSON is a standard way to write data structures as strings, so that programs can pass data to each other (often over the Internet) and read it back in with the same structure.
 
 To do this, we can use the `json` library to neatly package up a dictionary to be able to write it to a file and have confidence that it retains its essential structure and can easily be read back into a dictionary from a file.
 
@@ -1706,11 +1583,15 @@ with open("dictionary.json", "r") as f:
 
 You can think of a library (also called a module) as a **collection of functions and data structures**. You *import* a library (or subsets of it) into your program so you have access to special functions or data structures.
 
-You are already using Python's standard library, which includes built-in functions like `print()`, and built-in data structures like `str` and `dict`. Every time you fire up Python, these are "imported" into your program in the background.
+You've actually been using two kinds of "already there" code all semester. The first is Python's **built-ins**: functions like `print()` and `len()`, and data structures like `str` and `dict`. These are available every time you fire up Python, no `import` needed ([here's the full list of built-in functions](https://docs.python.org/3/library/functions.html)).
+
+The second is the rest of Python's **standard library**: a big collection of libraries that come installed with Python, but that you *do* have to `import` before you can use them. `os` and `json` are both part of the standard library, which is why we write `import os` and `import json` first. ([Here's the full list of what's in the standard library](https://docs.python.org/3/library/index.html), if you're curious.)
+
+Beyond the standard library, there are thousands of libraries that other people have written, which you have to install first (e.g., `pandas`).
 
 As you advance in your programming career, you will often find that you want to solve some (sub)problems that others have tried to do, and wrote a collection of functions and/or data structures to solve those problems really well, and saved that collection into a library that others can use. Take advantage of this!
 
-For instance, `os` is a library that has convenient methods for handling files:
+For instance, `os` is a library that has convenient functions for handling files:
 
 ```{code-cell} ipython3
 # import the os library
@@ -1728,4 +1609,125 @@ print(path)
 
 The `import` keyword followed by the name of the library makes the functions and data structures in the library available to your running Python interpreter. This is analogous to how `def` makes a function available for your program to call/use.
 
-Once you import a library, you can access the functions in that library by first declaring the name of the library (e.g., `json`), then a `.`, then the name of the method (e.g., `dumps()`): notice that the syntax is similar to calling methods for data structures (e.g., `some_list.append()`).
+Once you import a library, you can access the functions in that library by first declaring the name of the library (e.g., `json`), then a `.`, then the name of the function (e.g., `dumps()`): notice that the syntax is similar to calling methods for data structures (e.g., `some_list.append()`).
+
+## Practice: reading and writing JSON
+
+These use two more sample files in `sample_files/file_ops/`:
+- `sample_files/file_ops/courses.json`: a dictionary of course codes to course info
+- `sample_files/file_ops/playlist.json`: a playlist with nested track data
+
+**P40.** Read `sample_files/file_ops/courses.json` into a Python dictionary using the `json` library. Print the instructor for INST126.
+
+```{code-cell} ipython3
+import json
+# your code here
+```
+
+`````{admonition} Answer:
+:class: toggle
+
+```python
+import json
+with open("sample_files/file_ops/courses.json", "r") as f:
+    courses = json.load(f)
+print(courses["INST126"]["instructor"])
+```
+`````
+
+**P41.** Read `sample_files/file_ops/courses.json`, add a new course `"INST314"` with title `"Statistics"`, instructor `"Kacie"`, and credits `3`. Write the updated dictionary to a new file called `sample_files/file_ops/courses_updated.json`.
+
+```{code-cell} ipython3
+import json
+# your code here
+```
+
+`````{admonition} Answer:
+:class: toggle
+
+```python
+import json
+with open("sample_files/file_ops/courses.json", "r") as f:
+    courses = json.load(f)
+
+courses["INST314"] = {"title": "Statistics", "instructor": "Kacie", "credits": 3}
+
+with open("sample_files/file_ops/courses_updated.json", "w") as f:
+    json.dump(courses, f, indent=4)
+```
+
+Note the read-modify-write pattern: load the JSON, change the dictionary in Python, then dump it out. (We write to a new file here so the original stays the same for the other problems. In your own programs, writing back to the same file is common too.) Using `indent=4` keeps the file human-readable.
+`````
+
+**P42.** Read `sample_files/file_ops/playlist.json`. Print the playlist name, then print each track formatted as: `"{title} by {artist} ({duration_sec}s)"`.
+
+```{code-cell} ipython3
+import json
+# your code here
+```
+
+`````{admonition} Answer:
+:class: toggle
+
+```python
+import json
+with open("sample_files/file_ops/playlist.json", "r") as f:
+    playlist = json.load(f)
+
+print(playlist["name"])
+for track in playlist["tracks"]:
+    print(f"{track['title']} by {track['artist']} ({track['duration_sec']}s)")
+```
+`````
+
+**P43.** Read `sample_files/file_ops/playlist.json`, add a new track (`{"title": "Sunset Drive", "artist": "Waves", "duration_sec": 275}`), and write the updated playlist to a new file called `sample_files/file_ops/playlist_updated.json`.
+
+```{code-cell} ipython3
+import json
+# your code here
+```
+
+`````{admonition} Answer:
+:class: toggle
+
+```python
+import json
+with open("sample_files/file_ops/playlist.json", "r") as f:
+    playlist = json.load(f)
+
+playlist["tracks"].append({"title": "Sunset Drive", "artist": "Waves", "duration_sec": 275})
+
+with open("sample_files/file_ops/playlist_updated.json", "w") as f:
+    json.dump(playlist, f, indent=4)
+```
+
+Since `playlist["tracks"]` is a list, we can `.append()` a new track dictionary to it. Then we write the whole thing out. This is the same read-modify-write pattern, and it works with nested data too.
+`````
+
+**P44.** Create a dictionary of your 3 favorite movies, each mapping to a dictionary with `"year"` and `"genre"`. Write it to `sample_files/file_ops/my_movies.json`, then read it back and print it to verify.
+
+```{code-cell} ipython3
+import json
+# your code here
+```
+
+`````{admonition} Answer:
+:class: toggle
+
+```python
+import json
+movies = {
+    "The Matrix": {"year": 1999, "genre": "sci-fi"},
+    "Spirited Away": {"year": 2001, "genre": "animation"},
+    "The Dark Knight": {"year": 2008, "genre": "action"}
+}
+
+with open("sample_files/file_ops/my_movies.json", "w") as f:
+    json.dump(movies, f, indent=4)
+
+# verify
+with open("sample_files/file_ops/my_movies.json", "r") as f:
+    loaded = json.load(f)
+print(loaded)
+```
+`````

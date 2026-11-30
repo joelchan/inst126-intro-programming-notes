@@ -201,7 +201,7 @@ I’ve actually experienced this personally! My "first name" (which includes my 
 
 The specification itself — "valid name ≤ 20 ASCII characters" — is where the value choice happens. It implicitly prioritizes *simplicity* over *inclusion*.
 
-This example illustrates why **edge cases in your specifications matter so much**. Edge cases are often where values show up most clearly, because they’re about *who or what gets included vs. excluded*. A spec that doesn’t consider the edge case of a very long name, or a name in a non-Latin script, is encoding a value — perhaps unintentionally — about whose names "count."
+This example illustrates why **edge cases in your specifications matter so much**. Edge cases are often where values show up most clearly, because they’re about *who or what gets included vs. excluded*. A spec that doesn’t consider the edge case of a very long name, or a name in a non-Latin script, is encoding a value — perhaps unintentionally — about whose names "count." If you're interested to dig into this more, you can read this long list of falsehoods programmers believe about names: https://www.kalzumeus.com/2010/06/17/falsehoods-programmers-believe-about-names/ !
 
 ### Values shape decomposition
 
