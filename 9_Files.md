@@ -199,6 +199,340 @@ The core intuition of relative paths is the same as in our program/script-centri
 
 Running programs in this way (from the project root) is helpful especially when (like in our PCEs), functions within `.py` (or other files) are *imported* and used in other files, which may be in a different location. This is one reason why, for example, VSCode's Python defaults to running scripts from the "currently open folder" (which often in practice will be the project root - i.e., the option `Terminal: Execute in File Dir` is disabled by default; when you get to professional practice, you'll probably want to go back to disabling this setting). 
 
+### Practice: tracing file paths
+
+Most path bugs come from a handful of mistakes: a missing `..`, mixing up absolute and relative paths, skipping a folder, and misspelling a name. For each question, trace the path one step at a time and predict what happens. Watch out: a wrong path doesn't always give you an error! Sometimes it quietly opens (or creates) a *different* file.
+
+Use this folder structure for all questions:
+
+```
+bakery/
+├── prices.csv
+├── recipes/
+│   ├── cookies.txt
+│   └── holiday/
+│       └── cookies.txt
+├── sales/
+│   ├── march/
+│   │   └── orders.csv
+│   └── april/
+│       ├── orders.csv
+│       └── summary.py        ← program 1
+└── scripts/
+    ├── menu.py               ← program 2
+    ├── prices.csv
+    └── order_logs/
+        └── today.txt
+```
+
+Each question tells you which program the code is in. Assume Python is running from that program's folder (like with the hotfix above).
+
+A few questions use `open(fpath, "w")`, which opens a file for *writing*. We'll cover it properly below. For now, all you need to know is that if the file doesn't exist yet, `"w"` mode creates it.
+
+#### Path trace 1
+
+In `summary.py`, Maya wants to open the main price list, `bakery/prices.csv`.
+
+```python
+fhand = open("../prices.csv")
+```
+
+- A) It opens `bakery/prices.csv`
+- B) It opens `scripts/prices.csv`
+- C) `FileNotFoundError`, because `..` can only take you up one folder, and `prices.csv` is two folders up
+- D) `FileNotFoundError`, because `..` takes you from `april/` up to `sales/`, and there's no `prices.csv` in `sales/`
+
+````{admonition} Answer:
+:class: toggle
+
+**D) `FileNotFoundError`, because `..` takes you from `april/` up to `sales/`, and there's no `prices.csv` in `sales/`**
+
+Each `..` goes up *one* level. From `april/`, one `..` takes you to `sales/`, which is still one level below where `prices.csv` is. The fix is `"../../prices.csv"`: up to `sales/`, up again to `bakery/`, and there's the file.
+
+C gets the error right but for the wrong reason: you *can* chain `..` to go up more than one level. Maya just didn't chain enough of them.
+````
+
+#### Path trace 2
+
+In `summary.py`, Maya wants the *holiday* cookie recipe.
+
+```python
+fhand = open("../../recipes/cookies.txt")
+```
+
+- A) It opens `recipes/holiday/cookies.txt`
+- B) It opens `recipes/cookies.txt` (the regular recipe)
+- C) `FileNotFoundError`, because the path is missing `holiday/`
+- D) `FileNotFoundError`, because there are too many `..`
+
+````{admonition} Answer:
+:class: toggle
+
+**B) It opens `recipes/cookies.txt` (the regular recipe)**
+
+Up to `sales/`, up to `bakery/`, into `recipes/`, and there's a file called `cookies.txt` right there. So Python opens it! Python doesn't know you meant the holiday one: it just follows the directions you gave it.
+
+The path *is* missing a step (`holiday/`), but that doesn't cause an error here, because a different file with the same name happens to be at the end of the shorter path. This is the sneakiest kind of path bug: no error message, just the wrong data. The fix is `"../../recipes/holiday/cookies.txt"`.
+````
+
+#### Path trace 3
+
+This code is in `menu.py`. Maya keeps the `bakery/` folder on their laptop at `/Users/maya/Desktop/bakery/`, and writes:
+
+```python
+fhand = open("/Users/maya/Desktop/bakery/prices.csv")
+```
+
+It works on Maya's laptop. Then Maya's teammate Sam downloads the whole `bakery/` folder to `/Users/sam/Documents/bakery/` and runs `menu.py` there. What happens on Sam's laptop?
+
+- A) It opens Sam's copy of `bakery/prices.csv`, because Python finds the `bakery/` folder wherever it is
+- B) `FileNotFoundError`, because absolute paths aren't allowed in Python
+- C) `FileNotFoundError`, because there's no `/Users/maya/` folder on Sam's laptop
+- D) It opens `scripts/prices.csv`, because that's the `prices.csv` in the same folder as `menu.py`
+
+````{admonition} Answer:
+:class: toggle
+
+**C) `FileNotFoundError`, because there's no `/Users/maya/` folder on Sam's laptop**
+
+The path starts with `/`, so it's an **absolute** path: it starts from the very top of the computer, *not* from where the program is. Python looks for a folder called `Users`, then `maya` inside it, and on Sam's laptop there's no `maya`, so the lookup fails right there.
+
+B gets the error right but for the wrong reason: absolute paths are allowed, and the code worked fine on Maya's laptop! They just point to one spot on one computer. The relative path `"../prices.csv"` works on both laptops, because it only describes how to get from `scripts/` to the file.
+````
+
+#### Path trace 4
+
+In `menu.py`:
+
+```python
+fhand = open("order-logs/today.txt")
+```
+
+Python gives this error:
+
+```
+FileNotFoundError: [Errno 2] No such file or directory: 'order-logs/today.txt'
+```
+
+Which change fixes it?
+
+- A) `"order_logs/today.txt"`
+- B) `"../order-logs/today.txt"`
+- C) `"scripts/order-logs/today.txt"`
+- D) `"/order-logs/today.txt"`
+
+````{admonition} Answer:
+:class: toggle
+
+**A) `"order_logs/today.txt"`**
+
+The folder is `order_logs` with an underscore, not `order-logs` with a hyphen. Compare the path in the error message against the folder structure one character at a time, and the mismatch jumps out. Remember how literal Python is: to Python, `-` and `_` are completely different characters.
+
+The other options all change the *directions* but keep the misspelled name, so none of them can work. B is a common reflex ("path error? add a `..`!"), but `order_logs/` is already right inside `scripts/`, so there's no need to go up.
+````
+
+#### Path trace 5
+
+In `summary.py`, Maya wants the *March* orders.
+
+```python
+fhand = open("orders.csv")
+```
+
+- A) It opens `march/orders.csv`
+- B) `FileNotFoundError`, because there are two files called `orders.csv` and Python doesn't know which one to pick
+- C) It opens `april/orders.csv`
+- D) `FileNotFoundError`, because the path doesn't include a folder name
+
+````{admonition} Answer:
+:class: toggle
+
+**C) It opens `april/orders.csv`**
+
+A path with no folders and no `..` means "look right here, in the folder I'm running from." Python is running from `april/`, and there's an `orders.csv` right there, so that's what it opens. Python never even looks in `march/`. It doesn't search your computer for files with that name, so it can't get "confused" by two of them (B).
+
+Again, no error: Maya would get April's numbers and might not notice. The fix is `"../march/orders.csv"`: up to `sales/`, then into `march/`.
+````
+
+#### Path trace 6
+
+In `menu.py`, Maya wants the March orders.
+
+```python
+fhand = open("../march/orders.csv")
+```
+
+- A) `FileNotFoundError`, because from `scripts/`, `..` takes you to `bakery/`, and there's no `march/` folder in `bakery/`
+- B) It opens `march/orders.csv`
+- C) `FileNotFoundError`, because it needs two `..` instead of one
+- D) It opens `april/orders.csv`, because that's the closest `orders.csv`
+
+````{admonition} Answer:
+:class: toggle
+
+**A) `FileNotFoundError`, because from `scripts/`, `..` takes you to `bakery/`, and there's no `march/` folder in `bakery/`**
+
+The `..` is right: you do need to go up one level to `bakery/`. But then the path skips a step: `march/` is inside `sales/`, not directly inside `bakery/`. The fix is `"../sales/march/orders.csv"`.
+
+C has the right outcome but the wrong reason: adding another `..` would take you *above* `bakery/`, which makes things worse.
+````
+
+#### Path trace 7
+
+In `menu.py`, Maya thinks of `bakery/` as "the top," so they start the path with `/`:
+
+```python
+fhand = open("/sales/march/orders.csv")
+```
+
+Python gives this error:
+
+```
+FileNotFoundError: [Errno 2] No such file or directory: '/sales/march/orders.csv'
+```
+
+Which change fixes it?
+
+- A) `"sales/march/orders.csv"`
+- B) `"bakery/sales/march/orders.csv"`
+- C) `"/bakery/sales/march/orders.csv"`
+- D) `"../sales/march/orders.csv"`
+
+````{admonition} Answer:
+:class: toggle
+
+**D) `"../sales/march/orders.csv"`**
+
+A path that starts with `/` is an **absolute** path: `/` means the very top of the *whole computer*, not the top of your project. So Python went looking for a `sales/` folder at the top of the hard drive. Starting a path with `/` by accident is easy to do, and it quietly turns your relative path into an absolute one.
+
+A is halfway there: dropping the `/` makes the path relative again, but relative to `scripts/`, and there's no `sales/` folder inside `scripts/`. You still need the `..` to go up to `bakery/` first. B has the same problem (no `bakery/` inside `scripts/`), and C is absolute again.
+````
+
+#### Path trace 8
+
+In `menu.py`, Maya wants to write a new version of `today.txt`:
+
+```python
+fhand = open("order_log/today.txt", "w")
+```
+
+- A) It creates `today.txt` inside `order_logs/`, because that's the closest matching folder
+- B) It creates a new folder called `order_log/`, with `today.txt` inside it
+- C) `FileNotFoundError`, because `"w"` mode can create a new *file* but not a new *folder*
+- D) `FileNotFoundError`, because `"w"` mode can only open files that already exist
+
+````{admonition} Answer:
+:class: toggle
+
+**C) `FileNotFoundError`, because `"w"` mode can create a new *file* but not a new *folder***
+
+The folder name is misspelled: `order_log` instead of `order_logs`. Python doesn't guess what you meant (A). `"w"` mode will happily create `today.txt` if it doesn't exist, but only inside a folder that *does* exist. There's no `order_log/` folder, so Python stops with an error.
+
+D gets the error right but for the wrong reason: `"w"` mode can absolutely create files that don't exist yet. It's the missing *folder* that's the problem.
+````
+
+#### Path trace 9
+
+In `summary.py`, Maya wants to write a new version of `scripts/order_logs/today.txt`:
+
+```python
+fhand = open("../../scripts/today.txt", "w")
+```
+
+- A) It overwrites `scripts/order_logs/today.txt`
+- B) It creates a *new* file `scripts/today.txt`. `order_logs/today.txt` doesn't change
+- C) `FileNotFoundError`, because there's no `today.txt` in `scripts/`
+- D) `FileNotFoundError`, because the path is missing `order_logs/`
+
+````{admonition} Answer:
+:class: toggle
+
+**B) It creates a *new* file `scripts/today.txt`. `order_logs/today.txt` doesn't change**
+
+Up to `sales/`, up to `bakery/`, into `scripts/`. That folder exists, so `"w"` mode creates a brand-new `today.txt` right there. No error at all!
+
+Compare this to trace 8: there, the folder didn't exist, so Python gave an error. Here, the folder exists, so Python makes the file in the wrong place. This is... probably not what Maya wanted! It's also harder to catch: the program runs fine, and the real `today.txt` just never gets updated. The fix is `"../../scripts/order_logs/today.txt"`.
+````
+
+#### Path trace 10
+
+In `summary.py`, Maya wants the holiday cookie recipe:
+
+```python
+fhand = open("../../recipes/holiday/cookie.txt")
+```
+
+- A) It opens `recipes/holiday/cookies.txt`, because that's the closest match to the name
+- B) `FileNotFoundError`, because the file is `cookies.txt` (with an `s`), and the name has to match exactly
+- C) It opens `recipes/cookies.txt`
+- D) `FileNotFoundError`, because there should be three `..` instead of two
+
+````{admonition} Answer:
+:class: toggle
+
+**B) `FileNotFoundError`, because the file is `cookies.txt` (with an `s`), and the name has to match exactly**
+
+The directions are right: up to `sales/`, up to `bakery/`, into `recipes/`, into `holiday/`. But there's no file called `cookie.txt` in there. Python doesn't look for the "closest" name (A): one missing letter is enough to make it a completely different name. The fix is `"../../recipes/holiday/cookies.txt"`.
+
+D gets the error right but for the wrong reason: two `..` is the right number of steps up from `april/`.
+````
+
+#### Path trace 11
+
+In `menu.py`, Maya used an absolute path to write the day's orders:
+
+```python
+fhand = open("/Users/maya/Desktop/bakery/scripts/order_logs/today.txt", "w")
+```
+
+Maya makes a backup: they *copy* the whole `bakery/` folder to `/Users/maya/Documents/bakery/`. From then on, they work on and run the copy in `Documents/`. When the `Documents/` copy of `menu.py` runs this line, where does the writing go?
+
+- A) Into the `Documents/` copy of `today.txt`, because that's the copy of `menu.py` that's running
+- B) Into both copies of `today.txt`
+- C) `FileNotFoundError`, because the path doesn't match where `menu.py` is now
+- D) Into the `Desktop/` copy of `today.txt`
+
+````{admonition} Answer:
+:class: toggle
+
+**D) Into the `Desktop/` copy of `today.txt`**
+
+An absolute path always points to the same spot on the computer, no matter where the program is running from. The `Desktop/` copy still exists, so Python happily writes there. Meanwhile, the `Documents/` copy of `today.txt` (the one Maya is looking at) never changes.
+
+Relative paths move *with* your project folder, and absolute paths don't. This is the same reason absolute paths broke on Sam's laptop in trace 3, except here there's no error to warn you.
+````
+
+#### Path trace 12
+
+In `menu.py`:
+
+```python
+fhand = open("recipes/cookies.txt")
+```
+
+Python gives this error:
+
+```
+FileNotFoundError: [Errno 2] No such file or directory: 'recipes/cookies.txt'
+```
+
+Which change fixes it?
+
+- A) `"../recipes/cookies.txt"`
+- B) `"../../recipes/cookies.txt"`
+- C) `"bakery/recipes/cookies.txt"`
+- D) `"/recipes/cookies.txt"`
+
+````{admonition} Answer:
+:class: toggle
+
+**A) `"../recipes/cookies.txt"`**
+
+`recipes/` isn't inside `scripts/`: it's a *sibling* of `scripts/`, so you go up one level to `bakery/` first, then down into `recipes/`.
+
+B goes up one level too many (above `bakery/`). C would only work if Python were running from the folder *above* `bakery/`, since from `scripts/` you can't "see" `bakery/` by name. D starts with `/`, which makes it an absolute path from the top of the computer (see trace 7).
+````
+
 ## Working with files
 
 The second parameter of `open()` specifies the **mode**: what you intend to do with the file. Think of it as a permission system: you can only do operations that match the mode you opened with. Let's look at each mode together with the operations it enables.
@@ -1029,22 +1363,24 @@ From `music_app/`, everything is below you, so no `..` needed.
 
 ### Practice: reading, writing, and iterating
 
-Sample files for these exercises are in the `file_ops/` folder inside `sample_files/`. The answers assume your code is in a file that sits *next to* the `sample_files/` folder (so the path starts with `sample_files/file_ops/...`):
+Sample files for these exercises are in the `file_ops/` folder inside `sample_files/`. Write your code in `file_ops.py`, which is already there for you, right inside `sample_files/` and *next to* the `file_ops/` folder. So all the paths in the answers start with `file_ops/...`:
 
 ```
-sample_files/file_ops/
-├── grocery_list.txt     (one item per line: milk, eggs, bread, ...)
-├── scores.csv           (name,score: header row + 6 students)
-├── todo.txt             (one task per line, 6 tasks)
-├── contacts.txt         (name,email,phone per line, 5 contacts)
-├── log.txt              (INFO/WARNING/ERROR log entries, 10 lines)
-├── messy_names.txt      (names with messy whitespace and casing)
-└── inventory.txt        (item:quantity:price per line, 7 items)
+sample_files/
+├── file_ops.py              ← your program
+└── file_ops/
+    ├── grocery_list.txt     (one item per line: milk, eggs, bread, ...)
+    ├── scores.csv           (name,score: header row + 6 students)
+    ├── todo.txt             (one task per line, 6 tasks)
+    ├── contacts.txt         (name,email,phone per line, 5 contacts)
+    ├── log.txt              (INFO/WARNING/ERROR log entries, 10 lines)
+    ├── messy_names.txt      (names with messy whitespace and casing)
+    └── inventory.txt        (item:quantity:price per line, 7 items)
 ```
 
 #### Reading basics
 
-**P20.** Read the entire contents of `sample_files/file_ops/grocery_list.txt` into a single string and print it.
+**P20.** Read the entire contents of `file_ops/grocery_list.txt` into a single string and print it.
 
 ```{code-cell} ipython3
 # your code here
@@ -1054,13 +1390,13 @@ sample_files/file_ops/
 :class: toggle
 
 ```python
-fhand = open("sample_files/file_ops/grocery_list.txt", "r")
+fhand = open("file_ops/grocery_list.txt", "r")
 content = fhand.read()
 print(content)
 ```
 `````
 
-**P21.** Read `sample_files/file_ops/grocery_list.txt` using `.readlines()` and print how many items are on the list.
+**P21.** Read `file_ops/grocery_list.txt` using `.readlines()` and print how many items are on the list.
 
 ```{code-cell} ipython3
 # your code here
@@ -1070,13 +1406,13 @@ print(content)
 :class: toggle
 
 ```python
-fhand = open("sample_files/file_ops/grocery_list.txt", "r")
+fhand = open("file_ops/grocery_list.txt", "r")
 lines = fhand.readlines()
 print(len(lines))
 ```
 `````
 
-**P22.** Read `sample_files/file_ops/todo.txt` and print only the first task (the first line). Use `.readline()` (singular: it reads one line at a time).
+**P22.** Read `file_ops/todo.txt` and print only the first task (the first line). Use `.readline()` (singular: it reads one line at a time).
 
 ```{code-cell} ipython3
 # your code here
@@ -1086,13 +1422,13 @@ print(len(lines))
 :class: toggle
 
 ```python
-fhand = open("sample_files/file_ops/todo.txt", "r")
+fhand = open("file_ops/todo.txt", "r")
 first = fhand.readline()
 print(first.strip())
 ```
 `````
 
-**P23.** Read `sample_files/file_ops/scores.csv` into a string, then split it into lines and print the **second** line (the first data row, skipping the header).
+**P23.** Read `file_ops/scores.csv` into a string, then split it into lines and print the **second** line (the first data row, skipping the header).
 
 ```{code-cell} ipython3
 # your code here
@@ -1102,7 +1438,7 @@ print(first.strip())
 :class: toggle
 
 ```python
-fhand = open("sample_files/file_ops/scores.csv", "r")
+fhand = open("file_ops/scores.csv", "r")
 content = fhand.read()
 lines = content.strip().split("\n")
 print(lines[1])  # "Joel,81"
@@ -1111,7 +1447,7 @@ print(lines[1])  # "Joel,81"
 
 #### Writing basics
 
-**P24.** Write your name and your favorite programming concept (on separate lines) to a new file called `sample_files/file_ops/about_me.txt`.
+**P24.** Write your name and your favorite programming concept (on separate lines) to a new file called `file_ops/about_me.txt`.
 
 ```{code-cell} ipython3
 # your code here
@@ -1121,13 +1457,13 @@ print(lines[1])  # "Joel,81"
 :class: toggle
 
 ```python
-with open("sample_files/file_ops/about_me.txt", "w") as fhand:
+with open("file_ops/about_me.txt", "w") as fhand:
     fhand.write("Joel\n")
     fhand.write("Dictionaries\n")
 ```
 `````
 
-**P25.** The file `sample_files/file_ops/about_me.txt` now exists from P24. **Append** a third line that says `"INST126"` without erasing what's already there.
+**P25.** The file `file_ops/about_me.txt` now exists from P24. **Append** a third line that says `"INST126"` without erasing what's already there.
 
 ```{code-cell} ipython3
 # your code here
@@ -1137,7 +1473,7 @@ with open("sample_files/file_ops/about_me.txt", "w") as fhand:
 :class: toggle
 
 ```python
-fhand = open("sample_files/file_ops/about_me.txt", "a")
+fhand = open("file_ops/about_me.txt", "a")
 fhand.write("INST126\n")
 fhand.close()
 ```
@@ -1145,7 +1481,7 @@ fhand.close()
 Key: use `'a'` (append), not `'w'` (write). `'w'` would erase the existing content!
 `````
 
-**P26.** Write a list of names to a new file called `sample_files/file_ops/roster.txt`, one name per line.
+**P26.** Write a list of names to a new file called `file_ops/roster.txt`, one name per line.
 
 ```{code-cell} ipython3
 names = ["Joel", "Sarah", "Rony", "Kacie"]
@@ -1157,13 +1493,13 @@ names = ["Joel", "Sarah", "Rony", "Kacie"]
 
 ```python
 names = ["Joel", "Sarah", "Rony", "Kacie"]
-with open("sample_files/file_ops/roster.txt", "w") as fhand:
+with open("file_ops/roster.txt", "w") as fhand:
     for name in names:
         fhand.write(name + "\n")
 ```
 `````
 
-**P27.** Write a dictionary to a file called `sample_files/file_ops/config.txt`, one `key=value` pair per line.
+**P27.** Write a dictionary to a file called `file_ops/config.txt`, one `key=value` pair per line.
 
 ```{code-cell} ipython3
 settings = {"debug": "True", "port": "8080", "host": "localhost"}
@@ -1175,7 +1511,7 @@ settings = {"debug": "True", "port": "8080", "host": "localhost"}
 
 ```python
 settings = {"debug": "True", "port": "8080", "host": "localhost"}
-with open("sample_files/file_ops/config.txt", "w") as fhand:
+with open("file_ops/config.txt", "w") as fhand:
     for key, value in settings.items():
         fhand.write(f"{key}={value}\n")
 ```
@@ -1183,7 +1519,7 @@ with open("sample_files/file_ops/config.txt", "w") as fhand:
 
 #### Iterating + filtering
 
-**P28.** Iterate through `sample_files/file_ops/log.txt` line by line. Collect only the lines that start with `"ERROR"` into a list, and print them.
+**P28.** Iterate through `file_ops/log.txt` line by line. Collect only the lines that start with `"ERROR"` into a list, and print them.
 
 ```{code-cell} ipython3
 # your code here
@@ -1194,7 +1530,7 @@ with open("sample_files/file_ops/config.txt", "w") as fhand:
 
 ```python
 errors = []
-fhand = open("sample_files/file_ops/log.txt", "r")
+fhand = open("file_ops/log.txt", "r")
 for line in fhand:
     if line.startswith("ERROR"):
         errors.append(line.strip())
@@ -1202,7 +1538,7 @@ print(errors)
 ```
 `````
 
-**P29.** Iterate through `sample_files/file_ops/grocery_list.txt`. Print only the items that are longer than 5 characters.
+**P29.** Iterate through `file_ops/grocery_list.txt`. Print only the items that are longer than 5 characters.
 
 ```{code-cell} ipython3
 # your code here
@@ -1212,7 +1548,7 @@ print(errors)
 :class: toggle
 
 ```python
-fhand = open("sample_files/file_ops/grocery_list.txt", "r")
+fhand = open("file_ops/grocery_list.txt", "r")
 for line in fhand:
     item = line.strip()
     if len(item) > 5:
@@ -1220,7 +1556,7 @@ for line in fhand:
 ```
 `````
 
-**P30.** Iterate through `sample_files/file_ops/contacts.txt`. Each line is `"name,email,phone"`. Print only the contacts with a `@umd.edu` email address, formatted as: `"{name}: {email}"`.
+**P30.** Iterate through `file_ops/contacts.txt`. Each line is `"name,email,phone"`. Print only the contacts with a `@umd.edu` email address, formatted as: `"{name}: {email}"`.
 
 ```{code-cell} ipython3
 # your code here
@@ -1230,7 +1566,7 @@ for line in fhand:
 :class: toggle
 
 ```python
-fhand = open("sample_files/file_ops/contacts.txt", "r")
+fhand = open("file_ops/contacts.txt", "r")
 for line in fhand:
     name, email, phone = line.strip().split(",")
     if email.endswith("@umd.edu"):
@@ -1240,7 +1576,7 @@ for line in fhand:
 
 #### Parsing + computing
 
-**P31.** Read `sample_files/file_ops/scores.csv` (has a header row). Parse each data line and compute the average score. Print `"Average: {avg:.1f}"`.
+**P31.** Read `file_ops/scores.csv` (has a header row). Parse each data line and compute the average score. Print `"Average: {avg:.1f}"`.
 
 ```{code-cell} ipython3
 # your code here
@@ -1250,7 +1586,7 @@ for line in fhand:
 :class: toggle
 
 ```python
-fhand = open("sample_files/file_ops/scores.csv", "r")
+fhand = open("file_ops/scores.csv", "r")
 lines = fhand.readlines()
 total = 0
 count = 0
@@ -1262,7 +1598,7 @@ print(f"Average: {total / count:.1f}")
 ```
 `````
 
-**P32.** Read `sample_files/file_ops/inventory.txt`. Each line is `"item:quantity:price"`. Find and print all items that are out of stock (quantity is 0), formatted as: `"{item} — OUT OF STOCK"`.
+**P32.** Read `file_ops/inventory.txt`. Each line is `"item:quantity:price"`. Find and print all items that are out of stock (quantity is 0), formatted as: `"{item} — OUT OF STOCK"`.
 
 ```{code-cell} ipython3
 # your code here
@@ -1272,7 +1608,7 @@ print(f"Average: {total / count:.1f}")
 :class: toggle
 
 ```python
-fhand = open("sample_files/file_ops/inventory.txt", "r")
+fhand = open("file_ops/inventory.txt", "r")
 for line in fhand:
     item, qty, price = line.strip().split(":")
     if int(qty) == 0:
@@ -1280,7 +1616,7 @@ for line in fhand:
 ```
 `````
 
-**P33.** Read `sample_files/file_ops/inventory.txt` and compute the total value of the inventory (quantity × price for each item). Print `"Total inventory value: ${total:.2f}"`.
+**P33.** Read `file_ops/inventory.txt` and compute the total value of the inventory (quantity × price for each item). Print `"Total inventory value: ${total:.2f}"`.
 
 ```{code-cell} ipython3
 # your code here
@@ -1290,7 +1626,7 @@ for line in fhand:
 :class: toggle
 
 ```python
-fhand = open("sample_files/file_ops/inventory.txt", "r")
+fhand = open("file_ops/inventory.txt", "r")
 total = 0
 for line in fhand:
     item, qty, price = line.strip().split(":")
@@ -1301,7 +1637,7 @@ print(f"Total inventory value: ${total:.2f}")
 
 #### Cleaning + writing
 
-**P34.** Read `sample_files/file_ops/messy_names.txt`, clean each name (strip whitespace, convert to title case), and write the cleaned names to `sample_files/file_ops/clean_names.txt`.
+**P34.** Read `file_ops/messy_names.txt`, clean each name (strip whitespace, convert to title case), and write the cleaned names to `file_ops/clean_names.txt`.
 
 ```{code-cell} ipython3
 # your code here
@@ -1311,15 +1647,15 @@ print(f"Total inventory value: ${total:.2f}")
 :class: toggle
 
 ```python
-with open("sample_files/file_ops/messy_names.txt", "r") as infile:
-    with open("sample_files/file_ops/clean_names.txt", "w") as outfile:
+with open("file_ops/messy_names.txt", "r") as infile:
+    with open("file_ops/clean_names.txt", "w") as outfile:
         for line in infile:
             clean = line.strip().title()
             outfile.write(clean + "\n")
 ```
 `````
 
-**P35.** Read `sample_files/file_ops/log.txt`, count how many lines are INFO, WARNING, and ERROR, and write a summary to `sample_files/file_ops/log_summary.txt` in the format:
+**P35.** Read `file_ops/log.txt`, count how many lines are INFO, WARNING, and ERROR, and write a summary to `file_ops/log_summary.txt` in the format:
 ```
 INFO: 6
 WARNING: 2
@@ -1335,12 +1671,12 @@ ERROR: 2
 
 ```python
 counts = {}
-with open("sample_files/file_ops/log.txt", "r") as fhand:
+with open("file_ops/log.txt", "r") as fhand:
     for line in fhand:
         level = line.strip().split(":")[0]
         counts[level] = counts.get(level, 0) + 1
 
-with open("sample_files/file_ops/log_summary.txt", "w") as fhand:
+with open("file_ops/log_summary.txt", "w") as fhand:
     for level, count in counts.items():
         fhand.write(f"{level}: {count}\n")
 ```
@@ -1348,7 +1684,7 @@ with open("sample_files/file_ops/log_summary.txt", "w") as fhand:
 
 #### Read → process → write (full pipeline)
 
-**P36.** Read `sample_files/file_ops/scores.csv`, find all students who scored 90 or above, and write their names to `sample_files/file_ops/honor_roll.txt` (one per line).
+**P36.** Read `file_ops/scores.csv`, find all students who scored 90 or above, and write their names to `file_ops/honor_roll.txt` (one per line).
 
 ```{code-cell} ipython3
 # your code here
@@ -1358,10 +1694,10 @@ with open("sample_files/file_ops/log_summary.txt", "w") as fhand:
 :class: toggle
 
 ```python
-with open("sample_files/file_ops/scores.csv", "r") as infile:
+with open("file_ops/scores.csv", "r") as infile:
     lines = infile.readlines()
 
-with open("sample_files/file_ops/honor_roll.txt", "w") as outfile:
+with open("file_ops/honor_roll.txt", "w") as outfile:
     for line in lines[1:]:  # skip header
         name, score = line.strip().split(",")
         if int(score) >= 90:
@@ -1369,7 +1705,7 @@ with open("sample_files/file_ops/honor_roll.txt", "w") as outfile:
 ```
 `````
 
-**P37.** Read `sample_files/file_ops/contacts.txt`, extract just the email addresses, and write them to `sample_files/file_ops/emails_only.txt` (one per line).
+**P37.** Read `file_ops/contacts.txt`, extract just the email addresses, and write them to `file_ops/emails_only.txt` (one per line).
 
 ```{code-cell} ipython3
 # your code here
@@ -1379,15 +1715,15 @@ with open("sample_files/file_ops/honor_roll.txt", "w") as outfile:
 :class: toggle
 
 ```python
-with open("sample_files/file_ops/contacts.txt", "r") as infile:
-    with open("sample_files/file_ops/emails_only.txt", "w") as outfile:
+with open("file_ops/contacts.txt", "r") as infile:
+    with open("file_ops/emails_only.txt", "w") as outfile:
         for line in infile:
             name, email, phone = line.strip().split(",")
             outfile.write(email + "\n")
 ```
 `````
 
-**P38.** Read `sample_files/file_ops/inventory.txt`, increase the price of every item by 10%, and write the updated inventory to `sample_files/file_ops/inventory_updated.txt` in the same `"item:quantity:price"` format.
+**P38.** Read `file_ops/inventory.txt`, increase the price of every item by 10%, and write the updated inventory to `file_ops/inventory_updated.txt` in the same `"item:quantity:price"` format.
 
 ```{code-cell} ipython3
 # your code here
@@ -1397,8 +1733,8 @@ with open("sample_files/file_ops/contacts.txt", "r") as infile:
 :class: toggle
 
 ```python
-with open("sample_files/file_ops/inventory.txt", "r") as infile:
-    with open("sample_files/file_ops/inventory_updated.txt", "w") as outfile:
+with open("file_ops/inventory.txt", "r") as infile:
+    with open("file_ops/inventory_updated.txt", "w") as outfile:
         for line in infile:
             item, qty, price = line.strip().split(":")
             new_price = float(price) * 1.10
@@ -1406,7 +1742,7 @@ with open("sample_files/file_ops/inventory.txt", "r") as infile:
 ```
 `````
 
-**P39.** Read `sample_files/file_ops/todo.txt` and `sample_files/file_ops/grocery_list.txt`. Combine them into a single file called `sample_files/file_ops/combined_tasks.txt`. Add a section header before each group: `"=== TODO ==="` and `"=== GROCERIES ==="`.
+**P39.** Read `file_ops/todo.txt` and `file_ops/grocery_list.txt`. Combine them into a single file called `file_ops/combined_tasks.txt`. Add a section header before each group: `"=== TODO ==="` and `"=== GROCERIES ==="`.
 
 ```{code-cell} ipython3
 # your code here
@@ -1416,14 +1752,14 @@ with open("sample_files/file_ops/inventory.txt", "r") as infile:
 :class: toggle
 
 ```python
-with open("sample_files/file_ops/combined_tasks.txt", "w") as outfile:
+with open("file_ops/combined_tasks.txt", "w") as outfile:
     outfile.write("=== TODO ===\n")
-    with open("sample_files/file_ops/todo.txt", "r") as f:
+    with open("file_ops/todo.txt", "r") as f:
         for line in f:
             outfile.write(line)
 
     outfile.write("\n=== GROCERIES ===\n")
-    with open("sample_files/file_ops/grocery_list.txt", "r") as f:
+    with open("file_ops/grocery_list.txt", "r") as f:
         for line in f:
             outfile.write(line)
 ```
@@ -1613,11 +1949,11 @@ Once you import a library, you can access the functions in that library by first
 
 ## Practice: reading and writing JSON
 
-These use two more sample files in `sample_files/file_ops/`:
-- `sample_files/file_ops/courses.json`: a dictionary of course codes to course info
-- `sample_files/file_ops/playlist.json`: a playlist with nested track data
+These use two more sample files in `file_ops/` (write your code in `file_ops.py` again):
+- `file_ops/courses.json`: a dictionary of course codes to course info
+- `file_ops/playlist.json`: a playlist with nested track data
 
-**P40.** Read `sample_files/file_ops/courses.json` into a Python dictionary using the `json` library. Print the instructor for INST126.
+**P40.** Read `file_ops/courses.json` into a Python dictionary using the `json` library. Print the instructor for INST126.
 
 ```{code-cell} ipython3
 import json
@@ -1629,13 +1965,13 @@ import json
 
 ```python
 import json
-with open("sample_files/file_ops/courses.json", "r") as f:
+with open("file_ops/courses.json", "r") as f:
     courses = json.load(f)
 print(courses["INST126"]["instructor"])
 ```
 `````
 
-**P41.** Read `sample_files/file_ops/courses.json`, add a new course `"INST314"` with title `"Statistics"`, instructor `"Kacie"`, and credits `3`. Write the updated dictionary to a new file called `sample_files/file_ops/courses_updated.json`.
+**P41.** Read `file_ops/courses.json`, add a new course `"INST314"` with title `"Statistics"`, instructor `"Kacie"`, and credits `3`. Write the updated dictionary to a new file called `file_ops/courses_updated.json`.
 
 ```{code-cell} ipython3
 import json
@@ -1647,19 +1983,19 @@ import json
 
 ```python
 import json
-with open("sample_files/file_ops/courses.json", "r") as f:
+with open("file_ops/courses.json", "r") as f:
     courses = json.load(f)
 
 courses["INST314"] = {"title": "Statistics", "instructor": "Kacie", "credits": 3}
 
-with open("sample_files/file_ops/courses_updated.json", "w") as f:
+with open("file_ops/courses_updated.json", "w") as f:
     json.dump(courses, f, indent=4)
 ```
 
 Note the read-modify-write pattern: load the JSON, change the dictionary in Python, then dump it out. (We write to a new file here so the original stays the same for the other problems. In your own programs, writing back to the same file is common too.) Using `indent=4` keeps the file human-readable.
 `````
 
-**P42.** Read `sample_files/file_ops/playlist.json`. Print the playlist name, then print each track formatted as: `"{title} by {artist} ({duration_sec}s)"`.
+**P42.** Read `file_ops/playlist.json`. Print the playlist name, then print each track formatted as: `"{title} by {artist} ({duration_sec}s)"`.
 
 ```{code-cell} ipython3
 import json
@@ -1671,7 +2007,7 @@ import json
 
 ```python
 import json
-with open("sample_files/file_ops/playlist.json", "r") as f:
+with open("file_ops/playlist.json", "r") as f:
     playlist = json.load(f)
 
 print(playlist["name"])
@@ -1680,7 +2016,7 @@ for track in playlist["tracks"]:
 ```
 `````
 
-**P43.** Read `sample_files/file_ops/playlist.json`, add a new track (`{"title": "Sunset Drive", "artist": "Waves", "duration_sec": 275}`), and write the updated playlist to a new file called `sample_files/file_ops/playlist_updated.json`.
+**P43.** Read `file_ops/playlist.json`, add a new track (`{"title": "Sunset Drive", "artist": "Waves", "duration_sec": 275}`), and write the updated playlist to a new file called `file_ops/playlist_updated.json`.
 
 ```{code-cell} ipython3
 import json
@@ -1692,19 +2028,19 @@ import json
 
 ```python
 import json
-with open("sample_files/file_ops/playlist.json", "r") as f:
+with open("file_ops/playlist.json", "r") as f:
     playlist = json.load(f)
 
 playlist["tracks"].append({"title": "Sunset Drive", "artist": "Waves", "duration_sec": 275})
 
-with open("sample_files/file_ops/playlist_updated.json", "w") as f:
+with open("file_ops/playlist_updated.json", "w") as f:
     json.dump(playlist, f, indent=4)
 ```
 
 Since `playlist["tracks"]` is a list, we can `.append()` a new track dictionary to it. Then we write the whole thing out. This is the same read-modify-write pattern, and it works with nested data too.
 `````
 
-**P44.** Create a dictionary of your 3 favorite movies, each mapping to a dictionary with `"year"` and `"genre"`. Write it to `sample_files/file_ops/my_movies.json`, then read it back and print it to verify.
+**P44.** Create a dictionary of your 3 favorite movies, each mapping to a dictionary with `"year"` and `"genre"`. Write it to `file_ops/my_movies.json`, then read it back and print it to verify.
 
 ```{code-cell} ipython3
 import json
@@ -1722,11 +2058,11 @@ movies = {
     "The Dark Knight": {"year": 2008, "genre": "action"}
 }
 
-with open("sample_files/file_ops/my_movies.json", "w") as f:
+with open("file_ops/my_movies.json", "w") as f:
     json.dump(movies, f, indent=4)
 
 # verify
-with open("sample_files/file_ops/my_movies.json", "r") as f:
+with open("file_ops/my_movies.json", "r") as f:
     loaded = json.load(f)
 print(loaded)
 ```
